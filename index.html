@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Trend Predictor</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f2f5;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Card Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        /* Input Styling */
+        .search-input {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+        }
+        .search-input:focus {
+            border-color: #00D094;
+            box-shadow: 0 0 0 4px rgba(0, 208, 148, 0.1);
+        }
+
+        /* Button Styling */
+        .btn-primary {
+            background: #00D094;
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 14px rgba(0, 208, 148, 0.25);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 208, 148, 0.4);
+        }
+
+        /* Animations */
+        .fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Suggestion Chips */
+        .chip {
+            background: #eefcfa;
+            color: #00a86b;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .chip:hover {
+            background: #00D094;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* Trend Specific Styles */
+        .trend-up {
+            background: linear-gradient(135deg, #00D094 0%, #00a86b 100%);
+            color: white;
+        }
+        .trend-down {
+            background: linear-gradient(135deg, #ff4d4d 0%, #cc0000 100%);
+            color: white;
+        }
+        
+        .metric-card {
+            transition: all 0.3s;
+        }
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- HEADER -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass-card border-b border-gray-100/50">
+        <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-groww-green flex items-center justify-center" style="background-color: #00D094;">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                </div>
+                <span class="font-bold text-xl text-gray-800">StockAI</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-20">
+
+        <!-- SCREEN 1: WELCOME -->
+        <section id="screen-welcome" class="min-h-[85vh] flex flex-col justify-center items-center px-4 relative overflow-hidden">
+            
+            <!-- Decorative Blobs -->
+            <div class="absolute top-20 left-10 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40"></div>
+            <div class="absolute bottom-20 right-10 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40"></div>
+
+            <div class="text-center z-10 fade-in-up">
+                <div class="inline-block mb-6 px-4 py-2 rounded-full bg-green-50 border border-green-100">
+                    <span class="text-sm font-semibold text-green-600">AI Powered Analysis</span>
+                </div>
+                
+                <h1 class="text-5xl md:text-6xl font-extrabold text-gray-900 tracking-tight mb-4">
+                    Welcome to<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-teal-500">Stock Predictor</span>
+                </h1>
+                <p class="text-lg text-gray-500 max-w-md mx-auto mb-10 font-light">
+                    Predict market trends instantly with our advanced algorithms.
+                </p>
+
+                <button onclick="navigateTo('screen-search')" class="btn-primary px-10 py-4 rounded-2xl font-bold text-lg">
+                    Start Analysis
+                </button>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: SEARCH -->
+        <section id="screen-search" class="hidden min-h-[80vh] flex flex-col justify-center items-center px-4 fade-in-up">
+            <div class="w-full max-w-xl">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-2">Enter stock to continue</h2>
+                    <p class="text-gray-500">Type the company name (e.g., Reliance, Tata Motors).</p>
+                </div>
+
+                <div class="glass-card p-8 rounded-3xl shadow-xl border border-gray-100">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="stockInput" 
+                            class="search-input w-full pl-12 pr-4 py-5 rounded-xl bg-gray-50 text-lg outline-none font-medium"
+                            placeholder="Search for stocks..."
+                            onkeyup="if(event.key === 'Enter') validateStock()"
+                        >
+                    </div>
+
+                    <button onclick="validateStock()" class="btn-primary w-full py-4 rounded-xl mt-4 font-bold text-lg">
+                        Predict Trend
+                    </button>
+
+                    <!-- Error Area -->
+                    <div id="errorArea" class="hidden mt-6 text-center">
+                        <div class="bg-red-50 p-4 rounded-xl border border-red-100 mb-4">
+                            <p class="text-red-600 font-semibold text-sm">Stock not found</p>
+                            <p class="text-gray-500 text-sm mt-1">Please check the spelling or try one of these:</p>
+                        </div>
+                        <div id="suggestionsArea" class="flex flex-wrap justify-center gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: RESULTS -->
+        <section id="screen-results" class="hidden px-4 py-10 fade-in-up">
+            <div class="max-w-4xl mx-auto">
+                
+                <!-- Trend Status Banner -->
+                <div id="trendBanner" class="glass-card rounded-3xl p-8 mb-6 shadow-lg text-center trend-up">
+                    <p class="text-sm opacity-80 font-medium uppercase tracking-widest mb-2">Analysis Result</p>
+                    <h2 id="trendText" class="text-4xl font-extrabold tracking-wide">UPTREND</h2>
+                    <p id="trendDesc" class="mt-2 text-sm opacity-90">The algorithms indicate a positive momentum.</p>
+                </div>
+
+                <!-- Header Card -->
+                <div class="glass-card rounded-3xl p-6 mb-6 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1" id="stockSymbol">NSE</p>
+                            <h2 class="text-3xl font-bold text-gray-900" id="stockName">Stock Name</h2>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-bold text-gray-900" id="currentPrice">₹0.00</p>
+                            <p class="text-md font-semibold" id="priceChange">+2.4%</p>
+                        </div>
+                    </div>
+
+                    <!-- Chart -->
+                    <div class="h-72 w-full relative">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Metrics Grid -->
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="metric-card glass-card rounded-2xl p-6 text-center">
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-1">Confidence</p>
+                        <p class="text-3xl font-bold text-gray-800" id="predictionScore">85%</p>
+                    </div>
+                    <div class="metric-card glass-card rounded-2xl p-6 text-center">
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-1">Est. Target</p>
+                        <p class="text-3xl font-bold text-gray-800" id="targetPrice">₹160.00</p>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button onclick="navigateTo('screen-search')" class="text-gray-500 font-medium hover:text-gray-800 transition px-6 py-2 rounded-full hover:bg-gray-100">
+                        ← Try Another Stock
+                    </button>
+                </div>
+                
+                <p class="text-center text-xs text-gray-300 mt-8">
+                    Disclaimer: Data is simulated for demonstration purposes.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let myChart = null;
+
+        // --- EXPANDED DATABASE (POPULAR GROWW STOCKS) ---
+        const stockDatabase = [
+            // Indian Stocks
+            { name: 'Reliance', symbol: 'RELIANCE', sector: 'Energy' },
+            { name: 'TCS', symbol: 'TCS', sector: 'IT' },
+            { name: 'HDFC Bank', symbol: 'HDFCBANK', sector: 'Banking' },
+            { name: 'Infosys', symbol: 'INFY', sector: 'IT' },
+            { name: 'ICICI Bank', symbol: 'ICICIBANK', sector: 'Banking' },
+            { name: 'Bharti Airtel', symbol: 'BHARTIARTL', sector: 'Telecom' },
+            { name: 'ITC', symbol: 'ITC', sector: 'FMCG' },
+            { name: 'State Bank of India', symbol: 'SBIN', sector: 'Banking' },
+            { name: 'Tata Motors', symbol: 'TATAMOTORS', sector: 'Auto' },
+            { name: 'Tata Steel', symbol: 'TATASTEEL', sector: 'Metals' },
+            { name: 'Hindustan Unilever', symbol: 'HINDUNILVR', sector: 'FMCG' },
+            { name: 'Wipro', symbol: 'WIPRO', sector: 'IT' },
+            { name: 'Kotak Mahindra Bank', symbol: 'KOTAKBANK', sector: 'Banking' },
+            { name: 'Axis Bank', symbol: 'AXISBANK', sector: 'Banking' },
+            { name: 'Bajaj Finance', symbol: 'BAJFINANCE', sector: 'Finance' },
+            { name: 'Maruti Suzuki', symbol: 'MARUTI', sector: 'Auto' },
+            { name: 'Asian Paints', symbol: 'ASIANPAINT', sector: 'Consumer' },
+            { name: 'Sun Pharma', symbol: 'SUNPHARMA', sector: 'Pharma' },
+            { name: 'Adani Enterprises', symbol: 'ADANIENT', sector: 'Conglomerate' },
+            { name: 'Zomato', symbol: 'ZOMATO', sector: 'Tech' },
+            { name: 'Jio Financial', symbol: 'JIOFIN', sector: 'Finance' },
+            
+            // US Stocks (Available on Groww)
+            { name: 'Apple', symbol: 'AAPL', sector: 'Tech' },
+            { name: 'Tesla', symbol: 'TSLA', sector: 'Auto' },
+            { name: 'Google', symbol: 'GOOGL', sector: 'Tech' },
+            { name: 'Amazon', symbol: 'AMZN', sector: 'E-Commerce' },
+            { name: 'Microsoft', symbol: 'MSFT', sector: 'Tech' },
+            { name: 'Meta', symbol: 'META', sector: 'Tech' },
+            { name: 'Netflix', symbol: 'NFLX', sector: 'Entertainment' },
+            { name: 'Nvidia', symbol: 'NVDA', sector: 'Semiconductors' }
+        ];
+
+        function navigateTo(screenId) {
+            document.querySelectorAll('section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            const target = document.getElementById(screenId);
+            target.classList.remove('hidden');
+            
+            window.scrollTo(0, 0);
+
+            if(screenId === 'screen-search') {
+                document.getElementById('stockInput').value = '';
+                document.getElementById('errorArea').classList.add('hidden');
+            }
+        }
+
+        function validateStock() {
+            const inputRaw = document.getElementById('stockInput').value.toLowerCase().trim();
+            const errorArea = document.getElementById('errorArea');
+            const suggestionsArea = document.getElementById('suggestionsArea');
+
+            // Search Logic: Check if input matches any name in our database
+            const found = stockDatabase.find(s => s.name.toLowerCase().includes(inputRaw));
+
+            if (found && inputRaw.length > 0) {
+                errorArea.classList.add('hidden');
+                showResults(found);
+            } else {
+                // Show Error
+                errorArea.classList.remove('hidden');
+                suggestionsArea.innerHTML = '';
+                
+                // Generate 3 random suggestions from the database
+                const shuffled = [...stockDatabase].sort(() => 0.5 - Math.random()).slice(0, 3);
+                
+                shuffled.forEach(stock => {
+                    const chip = document.createElement('button');
+                    chip.className = 'chip px-4 py-2 rounded-full text-sm font-semibold';
+                    chip.innerText = stock.name;
+                    chip.onclick = () => selectSuggestion(stock.name);
+                    suggestionsArea.appendChild(chip);
+                });
+            }
+        }
+
+        function selectSuggestion(name) {
+            document.getElementById('stockInput').value = name;
+            validateStock();
+        }
+
+        function showResults(stockObj) {
+            navigateTo('screen-results');
+
+            // Generate Fake Data
+            const isIndian = !['AAPL', 'TSLA', 'GOOGL', 'AMZN', 'MSFT', 'META', 'NFLX', 'NVDA'].includes(stockObj.symbol);
+            const currencySymbol = isIndian ? '₹' : '$';
+            
+            const price = (Math.random() * 2000 + 100).toFixed(2);
+            const isUptrend = Math.random() > 0.4; // 60% chance of uptrend
+            const change = isUptrend ? (Math.random() * 5).toFixed(2) : -(Math.random() * 5).toFixed(2);
+            
+            const score = Math.floor(Math.random() * 20 + 70);
+            const target = (price * (1 + (change/100))).toFixed(2);
+
+            // Populate UI
+            document.getElementById('stockSymbol').innerText = stockObj.symbol + ' • ' + stockObj.sector;
+            document.getElementById('stockName').innerText = stockObj.name;
+            document.getElementById('currentPrice').innerText = `${currencySymbol}${price}`;
+            
+            const changeEl = document.getElementById('priceChange');
+            const changeVal = (price * (change / 100)).toFixed(2);
+            
+            // Set Colors based on Trend
+            if(isUptrend) {
+                changeEl.innerText = `+${currencySymbol}${changeVal} (${change}%)`;
+                changeEl.className = "text-md font-semibold text-green-500";
+            } else {
+                changeEl.innerText = `-${currencySymbol}${Math.abs(changeVal)} (${change}%)`;
+                changeEl.className = "text-md font-semibold text-red-500";
+            }
+
+            document.getElementById('predictionScore').innerText = `${score}%`;
+            document.getElementById('targetPrice').innerText = `${currencySymbol}${target}`;
+
+            // Update Trend Banner
+            const banner = document.getElementById('trendBanner');
+            const trendText = document.getElementById('trendText');
+            const trendDesc = document.getElementById('trendDesc');
+
+            if(isUptrend) {
+                banner.className = "glass-card rounded-3xl p-8 mb-6 shadow-lg text-center trend-up";
+                trendText.innerText = "UPTREND";
+                trendDesc.innerText = "The algorithms indicate a positive momentum.";
+            } else {
+                banner.className = "glass-card rounded-3xl p-8 mb-6 shadow-lg text-center trend-down";
+                trendText.innerText = "DOWNTREND";
+                trendDesc.innerText = "The algorithms suggest caution due to negative momentum.";
+            }
+
+            updateChart(price, change, isUptrend);
+        }
+
+        function updateChart(price, trend, isUptrend) {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            if(myChart) myChart.destroy();
+
+            const dataPoints = [];
+            const labels = [];
+            let current = price * 0.9;
+
+            for(let i = 0; i < 14; i++) {
+                labels.push(i);
+                let step = Math.random() * 4;
+                if(!isUptrend) step = step * -1; 
+                current = parseFloat(current) + step;
+                dataPoints.push(current.toFixed(2));
+            }
+            
+            const predPrice = parseFloat(price) + (parseFloat(price) * (trend/100));
+            dataPoints.push(predPrice.toFixed(2));
+            labels.push('Pred');
+
+            const color = isUptrend ? '#00D094' : '#ff4d4d';
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, isUptrend ? 'rgba(0, 208, 148, 0.3)' : 'rgba(255, 77, 77, 0.3)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataPoints,
+                        borderColor: color,
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            grid: { color: '#f5f5f5', drawBorder: false }, 
+                            ticks: { color: '#a0a0a0' },
+                            border: { display: false }
+                        },
+                        x: { 
+                            grid: { display: false }, 
+                            ticks: { display: false },
+                            border: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
